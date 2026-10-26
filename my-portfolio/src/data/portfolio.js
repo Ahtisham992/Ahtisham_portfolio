@@ -678,10 +678,20 @@ export const projects = [
 
 export const experience = [
   {
+    title: "Software Engineer",
+    company: "Global Financial Media | Mubashir Info Group",
+    location: "Islamabad, Pakistan",
+    period: "Sep 2026 – Present",
+    type: "work",
+    responsibilities: [
+      "Work full-time, Contributing to ongoing development and engineering projects."
+    ]
+  },
+  {
     title: "Software Engineer (Part-time, Remote)",
     company: "Turing Intelligence",
     location: "Prague, Czechia · Remote",
-    period: "Jan 2026 – Present",
+    period: "Jan 2026 – Sep 2026",
     type: "work",
     responsibilities: [
       "Worked part-time with Turing Intelligence, contributing to software development tasks and supporting ongoing engineering projects."
