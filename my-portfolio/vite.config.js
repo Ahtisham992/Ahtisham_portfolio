@@ -9,4 +9,15 @@ export default defineConfig({
   server: {
     port: 3000,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Vendor code changes rarely; separate chunks keep it cached across deploys.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          motion: ['framer-motion', 'lenis'],
+        },
+      },
+    },
+  },
 })

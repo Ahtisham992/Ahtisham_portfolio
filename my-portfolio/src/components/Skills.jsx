@@ -1,201 +1,246 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ExternalLink, Github } from 'lucide-react';
-import { skills, projects, siteMetadata } from '../data/portfolio';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useAnimationFrame,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from 'framer-motion';
+import { useApp } from '../context/AppState';
+import { useScrollLock } from '../context/SmoothScroll';
+import { FadeIn, Rule, SectionHead, SlideArrow } from './ui/primitives';
+import { EASE, EASE_IN_OUT, pad, prefersReducedMotion, splitTitle } from '../lib/motion';
+import { skills, projects } from '../data/portfolio';
 
-// Match a skill name against a project's technology list.
-// Uses direct inclusion first, then falls back to significant-word overlap
-// so "Whisper ASR" still matches "Whisper AI", "AWS (EC2…)" matches "AWS", etc.
+const CATEGORY_LABELS = {
+  frontend: 'Frontend',
+  backend: 'Backend',
+  databases: 'Data',
+  cloudDevOps: 'Cloud/DevOps',
+  aiIntegration: 'AI / ML',
+};
+
+const MARQUEE_A = ['React', 'Next.js', 'NestJS', 'TypeScript', 'Node.js', 'React Native', 'FastAPI'];
+const MARQUEE_B = ['PostgreSQL', 'Redis', 'Docker', 'Kubernetes', 'AWS', 'LLMs', 'pgvector', 'WebSockets'];
+
+// Skill name ↔ project tech list. Direct inclusion first, then significant-word overlap,
+// so "Whisper ASR" still finds "Whisper AI" and "AWS (EC2…)" finds "AWS".
 const matchesTech = (skillName, techList) => {
   const sn = skillName.toLowerCase();
-  const snWords = sn.split(/[\s\/\(\),\.+]+/).filter(w => w.length >= 4);
-
-  return techList.some(tech => {
+  const snWords = sn.split(/[\s/(),.+]+/).filter((w) => w.length >= 4);
+  return techList.some((tech) => {
     const t = tech.toLowerCase();
     if (t === sn || t.includes(sn) || sn.includes(t)) return true;
-    const tWords = t.split(/[\s\/\(\),\.+]+/).filter(w => w.length >= 4);
-    return (
-      snWords.length > 0 &&
-      tWords.length > 0 &&
-      snWords.some(sw => tWords.some(tw => tw === sw || tw.startsWith(sw) || sw.startsWith(tw)))
-    );
+    const tWords = t.split(/[\s/(),.+]+/).filter((w) => w.length >= 4);
+    return snWords.some((sw) => tWords.some((tw) => tw === sw || tw.startsWith(sw) || sw.startsWith(tw)));
   });
 };
 
-const SkillProjectsModal = ({ skill, onClose }) => {
-  const matched = projects.filter(p => matchesTech(skill, p.technologies));
+const wrap = (min, max, v) => {
+  const r = max - min;
+  return ((((v - min) % r) + r) % r) + min;
+};
 
-  useEffect(() => {
-    const handleKey = e => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', handleKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = 'unset';
-    };
+/** Infinite marquee whose speed and direction follow scroll velocity. */
+const VelocityMarquee = ({ items, baseVelocity = 3, outline = false }) => {
+  const baseX = useMotionValue(0);
+  const { scrollY } = useScroll();
+  const velocity = useVelocity(scrollY);
+  const smooth = useSpring(velocity, { damping: 50, stiffness: 400 });
+  const factor = useTransform(smooth, [0, 1000], [0, 5], { clamp: false });
+  const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`);
+  const dir = useRef(1);
+  const [reduced] = useState(prefersReducedMotion);
+
+  useAnimationFrame((_, delta) => {
+    if (reduced) return;
+    let move = dir.current * baseVelocity * (delta / 1000);
+    const f = factor.get();
+    if (f < 0) dir.current = -1;
+    else if (f > 0) dir.current = 1;
+    move += dir.current * move * Math.abs(f);
+    baseX.set(baseX.get() + move);
+  });
+
+  const row = (
+    <span className="flex shrink-0 items-center">
+      {items.map((it) => (
+        <span key={it} className="flex items-center">
+          <span className={`px-[0.28em] ${outline ? 'text-outline' : ''}`}>{it}</span>
+          <span className="mx-[0.2em] inline-block h-[0.14em] w-[0.14em] rounded-full bg-accent" />
+        </span>
+      ))}
+    </span>
+  );
+
+  return (
+    <div className="flex overflow-hidden whitespace-nowrap" aria-hidden="true">
+      <motion.div style={{ x }} className="flex">
+        {row}
+        {row}
+        {row}
+        {row}
+      </motion.div>
+    </div>
+  );
+};
+
+const SkillProjects = ({ skill, onClose }) => {
+  const { openProject } = useApp();
+  const matched = projects.filter((p) => matchesTech(skill, p.technologies));
+  useScrollLock(true);
+
+  React.useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-bone/90 backdrop-blur-sm p-4 md:p-12"
-      onClick={onClose}
-    >
+    <motion.div className="fixed inset-0 z-[140] flex items-end justify-end md:items-stretch" role="dialog" aria-modal="true">
       <motion.div
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 20, opacity: 0 }}
-        transition={{ duration: 0.25 }}
-        className="bg-surface w-full max-w-2xl max-h-[80vh] overflow-y-auto border border-border"
-        onClick={e => e.stopPropagation()}
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+      />
+      <motion.aside
+        data-lenis-prevent
+        className="relative max-h-[85svh] w-full overflow-y-auto rounded-t-3xl bg-canvas p-6 sm:p-10 md:max-h-none md:w-[520px] md:rounded-none md:rounded-l-3xl"
+        initial={{ x: '100%' }}
+        animate={{ x: '0%' }}
+        exit={{ x: '100%' }}
+        transition={{ duration: 0.8, ease: EASE_IN_OUT }}
       >
-        <div className="p-8 md:p-10">
-          {/* Header */}
-          <div className="flex justify-between items-start mb-8 pb-6 border-b border-border">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-ember mb-2">Projects using</p>
-              <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-ink leading-tight">
-                {skill}
-              </h2>
-            </div>
-            <button
-              onClick={onClose}
-              className="text-ember hover:text-[#e04518] transition-colors font-bold tracking-widest text-xs uppercase shrink-0 mt-1 ml-4"
-            >
-              Close (ESC)
-            </button>
+        <div className="flex items-start justify-between gap-6">
+          <div>
+            <p className="eyebrow text-accent">Projects using</p>
+            <h3 className="mt-3 text-4xl font-medium tracking-[-0.04em]">{skill}</h3>
           </div>
-
+          <button
+            onClick={onClose}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-fg/15 transition-colors hover:border-fg/40"
+            aria-label="Close"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <div className="mt-10">
           {matched.length === 0 ? (
-            <p className="text-ink-light text-sm">
-              No projects explicitly list this technology in their stack.
-            </p>
+            <p className="text-muted">No project lists this technology explicitly — yet.</p>
           ) : (
-            <div className="divide-y divide-border">
-              {matched.map(project => (
-                <div key={project.id} className="py-5 flex items-start gap-5 group">
-                  {/* Thumbnail */}
-                  {project.media?.thumbnail && (
-                    <div className="w-16 h-16 bg-bone border border-border shrink-0 overflow-hidden">
-                      <img
-                        src={project.media.thumbnail}
-                        alt={project.title}
-                        className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
-                      />
-                    </div>
+            matched.map((p, i) => (
+              <motion.button
+                key={p.id}
+                onClick={() => {
+                  onClose();
+                  setTimeout(() => openProject(p), 350);
+                }}
+                className="group flex w-full items-center gap-5 border-t border-fg/10 py-5 text-left"
+                initial={{ opacity: 0, x: 30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.7, ease: EASE, delay: 0.25 + i * 0.05 }}
+              >
+                <span className="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-raised">
+                  {p.media?.thumbnail ? (
+                    <img src={p.media.thumbnail} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  ) : (
+                    <span className="serif-i grid h-full w-full place-items-center bg-accent text-xl text-white">
+                      {splitTitle(p.title).name[0]}
+                    </span>
                   )}
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3 mb-1">
-                      <span className="text-xs font-bold uppercase tracking-widest text-ember">
-                        {project.category}
-                      </span>
-                      <span className="text-xs text-ink-light">{project.date}</span>
-                    </div>
-                    <h3 className="text-base font-bold text-ink mb-1 leading-snug">
-                      {project.title}
-                    </h3>
-                    <p className="text-sm text-ink-light leading-relaxed line-clamp-2">
-                      {project.shortDescription}
-                    </p>
-                    <div className="flex gap-4 mt-2">
-                      {project.liveDemo && (
-                        <a
-                          href={project.liveDemo}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-xs text-ember hover:text-[#e04518] font-medium transition-colors"
-                          onClick={e => e.stopPropagation()}
-                        >
-                          <ExternalLink className="w-3 h-3" />
-                          Live Demo
-                        </a>
-                      )}
-                      {project.github && (
-                        <a
-                          href={project.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-xs text-ink-light hover:text-ink font-medium transition-colors"
-                          onClick={e => e.stopPropagation()}
-                        >
-                          <Github className="w-3 h-3" />
-                          GitHub
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-lg font-medium tracking-tight transition-transform duration-500 ease-expo group-hover:translate-x-1">
+                    {splitTitle(p.title).name}
+                  </span>
+                  <span className="mt-0.5 block text-sm text-muted">
+                    {p.category} · {p.date}
+                  </span>
+                </span>
+                <SlideArrow className="h-4 w-4 shrink-0" />
+              </motion.button>
+            ))
           )}
         </div>
-      </motion.div>
+      </motion.aside>
     </motion.div>
   );
 };
 
 const Skills = () => {
-  const [selectedSkill, setSelectedSkill] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const counts = useMemo(() => {
+    const out = {};
+    Object.values(skills)
+      .flat()
+      .forEach((s) => {
+        out[s.name] = projects.filter((p) => matchesTech(s.name, p.technologies)).length;
+      });
+    return out;
+  }, []);
 
   return (
-    <section id="capabilities" className="section-padding border-t border-border bg-bone">
-      <div className="container-custom">
-        <div className="mb-16">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-ember mb-2">
-            {siteMetadata.capabilities.heading}
-          </h2>
-          <p className="text-3xl font-medium tracking-tight text-ink max-w-2xl">
-            {siteMetadata.capabilities.description}
-          </p>
-          <p className="text-sm text-ink-light mt-3">
-            Click any skill to see which projects use it.
-          </p>
+    <section id="stack" className="relative py-28 md:py-40">
+      <div className="shell">
+        <SectionHead index="04" label="Capabilities" note="Tools I reach for" />
+      </div>
+
+      <div className="mt-16 select-none space-y-2 text-[clamp(3.25rem,9vw,9rem)] font-medium leading-[1.02] tracking-[-0.05em] md:mt-24">
+        <VelocityMarquee items={MARQUEE_A} baseVelocity={-2.2} />
+        <VelocityMarquee items={MARQUEE_B} baseVelocity={2.2} outline />
+      </div>
+
+      <div className="shell mt-20 md:mt-28">
+        <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <h3 className="text-[clamp(1.75rem,3vw,2.75rem)] font-medium tracking-[-0.04em]">
+            The full <span className="serif-i text-muted">toolkit</span>
+          </h3>
+          <p className="eyebrow">Select a skill to see where it shipped</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12 border-t border-border pt-12">
-          {Object.entries(skills).map(([category, items], index) => (
-            <motion.div
-              key={category}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: index * 0.1 }}
-            >
-              <div className="flex items-center gap-4 mb-6">
-                <h3 className="text-sm font-bold uppercase tracking-widest text-ink capitalize shrink-0">
-                  {category}
-                </h3>
-                <div className="h-[1px] w-full bg-border" />
+        <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-5">
+          {Object.entries(skills).map(([cat, items], ci) => (
+            <FadeIn key={cat} delay={ci * 0.08}>
+              <div className="flex items-baseline justify-between pb-4">
+                <span className="eyebrow text-fg">
+                  <span className="text-accent">{pad(ci + 1)}</span>&nbsp;&nbsp;{CATEGORY_LABELS[cat] ?? cat}
+                </span>
+                <span className="font-mono text-[11px] text-muted">{pad(items.length)}</span>
               </div>
-              <div className="flex flex-wrap gap-3">
-                {items.map((item, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setSelectedSkill(item.name)}
-                    className="flex items-center gap-2 bg-surface border border-border px-4 py-2 hover:border-ember transition-colors cursor-pointer group"
-                  >
-                    <span className="text-ink font-medium text-sm group-hover:text-ember transition-colors">
-                      {item.name}
-                    </span>
-                  </button>
+              <Rule delay={ci * 0.08} />
+              <ul>
+                {items.map((s) => (
+                  <li key={s.name}>
+                    <button
+                      onClick={() => setSelected(s.name)}
+                      className="group flex w-full items-baseline justify-between gap-3 border-b border-fg/[0.07] py-3 text-left"
+                    >
+                      <span className="text-[15px] text-fg/85 transition-all duration-500 ease-expo group-hover:translate-x-1.5 group-hover:text-accent">
+                        {s.name}
+                      </span>
+                      {counts[s.name] > 0 && (
+                        <span className="font-mono text-[10px] text-muted transition-colors group-hover:text-fg">
+                          {counts[s.name]}×
+                        </span>
+                      )}
+                    </button>
+                  </li>
                 ))}
-              </div>
-            </motion.div>
+              </ul>
+            </FadeIn>
           ))}
         </div>
       </div>
 
       <AnimatePresence>
-        {selectedSkill && (
-          <SkillProjectsModal
-            skill={selectedSkill}
-            onClose={() => setSelectedSkill(null)}
-          />
-        )}
+        {selected && <SkillProjects key="skill" skill={selected} onClose={() => setSelected(null)} />}
       </AnimatePresence>
     </section>
   );

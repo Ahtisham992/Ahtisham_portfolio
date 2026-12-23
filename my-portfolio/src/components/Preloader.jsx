@@ -1,92 +1,100 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, animate, motion } from 'framer-motion';
+import { useApp } from '../context/AppState';
+import { useScrollLock } from '../context/SmoothScroll';
+import { EASE, EASE_IN_OUT, pad, prefersReducedMotion } from '../lib/motion';
+import { personalInfo } from '../data/portfolio';
 
-const Preloader = ({ onComplete }) => {
-  const [isVisible, setIsVisible] = useState(true);
+const WORDS = ['Architect', 'Engineer', 'Ship'];
+
+const Preloader = () => {
+  const { setIntroDone } = useApp();
+  const [skip] = useState(() => {
+    try {
+      return prefersReducedMotion() || sessionStorage.getItem('intro-seen') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [count, setCount] = useState(0);
+  const [visible, setVisible] = useState(!skip);
+  useScrollLock(visible);
 
   useEffect(() => {
-    // Lock scroll while preloading
-    document.body.style.overflow = 'hidden';
-    
-    const timer = setTimeout(() => {
-      setIsVisible(false);
-      setTimeout(() => {
-        document.body.style.overflow = 'unset';
-        onComplete && onComplete();
-      }, 500); // Wait for exit animation
-    }, 2800); // Total display time
-
+    if (skip) {
+      setIntroDone(true);
+      return undefined;
+    }
+    let t;
+    const controls = animate(0, 100, {
+      duration: 2.1,
+      ease: [0.65, 0, 0.35, 1],
+      onUpdate: (v) => setCount(Math.round(v)),
+      onComplete: () => {
+        t = setTimeout(() => {
+          setVisible(false);
+          setIntroDone(true);
+          try {
+            sessionStorage.setItem('intro-seen', '1');
+          } catch {
+            /* ignore */
+          }
+        }, 200);
+      },
+    });
     return () => {
-      clearTimeout(timer);
-      document.body.style.overflow = 'unset';
+      controls.stop();
+      clearTimeout(t);
     };
-  }, [onComplete]);
+  }, [skip, setIntroDone]);
+
+  const word = WORDS[Math.min(WORDS.length - 1, Math.floor((count / 100) * WORDS.length))];
 
   return (
     <AnimatePresence>
-      {isVisible && (
+      {visible && (
         <motion.div
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.5, ease: "easeInOut" }}
-          className="fixed inset-0 z-[100] bg-bone flex flex-col items-center justify-center"
+          key="preloader"
+          className="fixed inset-0 z-[200] bg-canvas text-fg"
+          initial={{ clipPath: 'inset(0% 0% 0% 0%)' }}
+          exit={{ clipPath: 'inset(0% 0% 100% 0%)' }}
+          transition={{ duration: 1.1, ease: EASE_IN_OUT }}
+          aria-hidden="true"
         >
-          <div className="flex flex-col items-center scale-[1.5] md:scale-[2]">
-            <svg 
-              width="120" 
-              height="120" 
-              viewBox="0 0 100 100" 
-              fill="none" 
-              stroke="currentColor" 
-              strokeWidth="4" 
-              strokeLinecap="round" 
-              strokeLinejoin="round"
-            >
-              {/* Letter M */}
-              <motion.path
-                d="M 20 80 L 20 20 L 40 50 L 60 20 L 60 80"
-                className="stroke-ember"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 1.2, ease: "easeInOut" }}
-              />
-              {/* Letter A */}
-              <motion.path
-                d="M 60 80 L 80 20 L 100 80"
-                className="stroke-ink"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 1.2, ease: "easeInOut", delay: 0.2 }}
-              />
-              <motion.path
-                d="M 67 60 L 93 60"
-                className="stroke-ink"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.5, ease: "easeInOut", delay: 1 }}
-              />
-              
-              {/* Underline */}
-              <motion.path
-                d="M 15 90 L 105 90"
-                className="stroke-border"
-                strokeWidth="2"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 1, ease: "easeInOut", delay: 1.2 }}
-              />
-            </svg>
+          <motion.div
+            className="shell flex h-full flex-col justify-between py-6 sm:py-8"
+            exit={{ y: -80, opacity: 0.4 }}
+            transition={{ duration: 1.1, ease: EASE_IN_OUT }}
+          >
+            <div className="flex items-start justify-between">
+              <span className="eyebrow text-fg">{personalInfo.name}</span>
+              <span className="eyebrow">Portfolio — ©{new Date().getFullYear()}</span>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1.5, duration: 0.5 }}
-              className="mt-6 font-mono text-[10px] uppercase tracking-[0.3em] text-ink-light flex items-center gap-2"
-            >
-              <span className="w-1.5 h-1.5 bg-ember animate-ping rounded-full inline-block" />
-              Initializing System
-            </motion.div>
-          </div>
+            <div className="flex items-end justify-between gap-6">
+              <div className="relative h-[1.1em] w-[5.2em] overflow-hidden text-[clamp(2.5rem,7vw,6rem)] leading-none">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={word}
+                    className="serif-i block"
+                    initial={{ y: '100%' }}
+                    animate={{ y: '0%' }}
+                    exit={{ y: '-100%' }}
+                    transition={{ duration: 0.7, ease: EASE }}
+                  >
+                    {word}.
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+              <div className="display font-mono text-[clamp(4.5rem,16vw,15rem)] font-light tabular-nums tracking-[-0.06em] leading-[0.8]">
+                {pad(count, 3)}
+              </div>
+            </div>
+
+            <div className="relative h-px w-full bg-fg/10">
+              <div className="absolute inset-y-0 left-0 bg-accent" style={{ width: `${count}%` }} />
+            </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>

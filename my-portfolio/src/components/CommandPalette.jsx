@@ -1,154 +1,200 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Home, User, Briefcase, Code, Award, Mail, Moon, Sun, Download, Command } from 'lucide-react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
-import { personalInfo } from '../data/portfolio';
+import { useApp } from '../context/AppState';
+import { useScrollLock } from '../context/SmoothScroll';
+import { NAV_LINKS, useSectionNav } from '../lib/nav';
+import { EASE, splitTitle } from '../lib/motion';
+import { personalInfo, projects } from '../data/portfolio';
 
 const CommandPalette = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [sel, setSel] = useState(0);
   const inputRef = useRef(null);
+  const listRef = useRef(null);
   const { theme, toggleTheme } = useTheme();
+  const { openProject } = useApp();
+  const goTo = useSectionNav();
   const navigate = useNavigate();
-  const location = useLocation();
+  useScrollLock(open);
 
-  const goToSection = (id) => {
-    setIsOpen(false);
-    if (location.pathname === '/') {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/');
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
-    }
-  };
-
-  // Handle global keyboard shortcuts
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsOpen((prev) => !prev);
-      }
-      if (e.key === 'Escape' && isOpen) {
-        setIsOpen(false);
+        setOpen((o) => !o);
+      } else if (e.key === 'Escape') {
+        setOpen(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+    const onOpen = () => setOpen(true);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('open-palette', onOpen);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('open-palette', onOpen);
+    };
+  }, []);
 
-  // Focus input when opened
   useEffect(() => {
-    if (isOpen) {
-      setSearchQuery('');
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
+    if (open) {
+      setQuery('');
+      setSel(0);
+      setTimeout(() => inputRef.current?.focus(), 60);
     }
-  }, [isOpen]);
+  }, [open]);
 
-  const commands = [
-    { id: 'home',         title: 'Go to Home',         icon: Home,                          action: () => goToSection('home') },
-    { id: 'about',        title: 'Go to About',        icon: User,                          action: () => goToSection('about') },
-    { id: 'projects',     title: 'Go to Projects',     icon: Code,                          action: () => goToSection('projects') },
-    { id: 'experience',   title: 'Go to Experience',   icon: Briefcase,                     action: () => goToSection('experience') },
-    { id: 'achievements', title: 'Go to Achievements', icon: Award,                         action: () => goToSection('achievements') },
-    { id: 'contact',      title: 'Go to Contact',      icon: Mail,                          action: () => goToSection('contact') },
-    { id: 'theme',        title: `Switch to ${theme === 'light' ? 'Dark' : 'Light'} Theme`, icon: theme === 'light' ? Moon : Sun, action: () => { toggleTheme(); setIsOpen(false); } },
-    { id: 'resume',       title: 'Download Resume',    icon: Download,                      action: () => { window.open(personalInfo.resumeUrl, '_blank'); setIsOpen(false); } },
-  ];
+  const run = (fn) => () => {
+    setOpen(false);
+    setTimeout(fn, 120);
+  };
 
-  const filteredCommands = commands.filter(cmd =>
-    cmd.title.toLowerCase().includes(searchQuery.toLowerCase())
+  const groups = useMemo(
+    () => [
+      {
+        name: 'Navigate',
+        items: [
+          ...NAV_LINKS.map((l) => ({ id: l.id, title: l.name, hint: 'Section', action: run(() => goTo(l.id)) })),
+          { id: 'archive', title: 'Project archive', hint: 'Page', action: run(() => navigate('/gallery')) },
+        ],
+      },
+      {
+        name: 'Projects',
+        items: projects.map((p) => ({
+          id: `p-${p.id}`,
+          title: splitTitle(p.title).name,
+          hint: p.category,
+          action: run(() => openProject(p)),
+        })),
+      },
+      {
+        name: 'Actions',
+        items: [
+          {
+            id: 'theme',
+            title: `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`,
+            hint: 'Theme',
+            action: run(() => toggleTheme()),
+          },
+          {
+            id: 'email',
+            title: 'Copy email address',
+            hint: personalInfo.email,
+            action: run(() => navigator.clipboard?.writeText(personalInfo.email)),
+          },
+          { id: 'resume', title: 'Open résumé', hint: 'PDF', action: run(() => window.open(personalInfo.resumeUrl, '_blank')) },
+          { id: 'gh', title: 'GitHub', hint: 'External', action: run(() => window.open(personalInfo.social.github, '_blank')) },
+          { id: 'li', title: 'LinkedIn', hint: 'External', action: run(() => window.open(personalInfo.social.linkedin, '_blank')) },
+        ],
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [theme]
   );
 
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [searchQuery]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return groups
+      .map((g) => ({ ...g, items: g.items.filter((i) => !q || `${i.title} ${i.hint}`.toLowerCase().includes(q)) }))
+      .filter((g) => g.items.length);
+  }, [groups, query]);
 
-  const handleKeyDown = (e) => {
+  const flat = filtered.flatMap((g) => g.items);
+
+  useEffect(() => setSel(0), [query]);
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-idx="${sel}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [sel]);
+
+  const onKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev + 1) % filteredCommands.length);
+      setSel((s) => (s + 1) % Math.max(flat.length, 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev - 1 + filteredCommands.length) % filteredCommands.length);
+      setSel((s) => (s - 1 + flat.length) % Math.max(flat.length, 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (filteredCommands[selectedIndex]) {
-        filteredCommands[selectedIndex].action();
-      }
+      flat[sel]?.action();
     }
   };
 
+  let idx = -1;
   return (
     <AnimatePresence>
-      {isOpen && (
-        <>
+      {open && (
+        <motion.div className="fixed inset-0 z-[160]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsOpen(false)}
-            className="fixed inset-0 z-[100] bg-ink/20 backdrop-blur-sm"
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -20 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed top-[15vh] left-1/2 -translate-x-1/2 w-full max-w-xl z-[101] px-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command menu"
+            className="relative mx-auto mt-[14vh] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-2xl border border-fg/10 bg-canvas shadow-2xl"
+            initial={{ y: -16, scale: 0.97 }}
+            animate={{ y: 0, scale: 1 }}
+            exit={{ y: -10, scale: 0.98 }}
+            transition={{ duration: 0.4, ease: EASE }}
           >
-            <div className="bg-bone border border-border shadow-2xl overflow-hidden flex flex-col">
-              <div className="flex items-center px-4 py-4 border-b border-border bg-surface">
-                <Search className="w-5 h-5 text-ink-light mr-3 shrink-0" />
-                <input
-                  ref={inputRef}
-                  type="text"
-                  placeholder="Type a command or search..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  className="flex-1 bg-transparent outline-none text-ink text-lg placeholder:text-ink-light/50 min-w-0"
-                />
-                <div className="flex items-center gap-1 text-[10px] font-bold text-ink-light bg-bone px-2 py-1 border border-border shrink-0 ml-2">
-                  <Command className="w-3 h-3" /> K
-                </div>
-              </div>
-
-              <div className="max-h-[60vh] overflow-y-auto p-2">
-                {filteredCommands.length === 0 ? (
-                  <div className="py-12 text-center text-ink-light text-sm">
-                    No commands found.
-                  </div>
-                ) : (
-                  filteredCommands.map((cmd, index) => {
-                    const Icon = cmd.icon;
-                    const isSelected = index === selectedIndex;
+            <div className="flex items-center gap-3 border-b border-fg/10 px-5">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onKeyDown}
+                placeholder="Search projects, sections, actions…"
+                className="h-14 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-muted"
+              />
+              <kbd className="rounded border border-fg/15 px-1.5 py-0.5 font-mono text-[10px] text-muted">ESC</kbd>
+            </div>
+            <div ref={listRef} className="max-h-[52vh] overflow-y-auto p-2" data-lenis-prevent>
+              {flat.length === 0 && <p className="px-4 py-10 text-center text-sm text-muted">Nothing matches “{query}”.</p>}
+              {filtered.map((g) => (
+                <div key={g.name} className="mb-2">
+                  <p className="eyebrow px-3 pb-1 pt-3">{g.name}</p>
+                  {g.items.map((item) => {
+                    idx += 1;
+                    const i = idx;
+                    const active = i === sel;
                     return (
                       <button
-                        key={cmd.id}
-                        onClick={cmd.action}
-                        onMouseEnter={() => setSelectedIndex(index)}
-                        className={`w-full flex items-center px-4 py-3 text-left transition-colors duration-150 ${isSelected ? 'bg-ember text-white' : 'text-ink hover:bg-surface'
-                          }`}
+                        key={item.id}
+                        data-idx={i}
+                        onClick={item.action}
+                        onMouseMove={() => setSel(i)}
+                        className={`relative flex w-full items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
+                          active ? 'text-fg' : 'text-fg/70'
+                        }`}
                       >
-                        <Icon className={`w-5 h-5 mr-3 shrink-0 ${isSelected ? 'text-white' : 'text-ink-light'}`} />
-                        <span className="font-medium text-sm">{cmd.title}</span>
+                        {active && (
+                          <motion.span
+                            layoutId="palette-sel"
+                            className="absolute inset-0 rounded-lg bg-fg/[0.07]"
+                            transition={{ duration: 0.25, ease: EASE }}
+                          />
+                        )}
+                        <span className="relative flex items-center gap-3">
+                          <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-accent' : 'bg-fg/20'}`} />
+                          {item.title}
+                        </span>
+                        <span className="relative truncate font-mono text-[11px] text-muted">{item.hint}</span>
                       </button>
                     );
-                  })
-                )}
-              </div>
+                  })}
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center justify-between border-t border-fg/10 px-5 py-3 font-mono text-[10px] text-muted">
+              <span>↑↓ navigate · ↵ select</span>
+              <span>⌘K / Ctrl K</span>
             </div>
           </motion.div>
-        </>
+        </motion.div>
       )}
     </AnimatePresence>
   );

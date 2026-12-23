@@ -1,56 +1,37 @@
-import colors from 'tailwindcss/colors';
-
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        bone: 'rgb(var(--color-bone) / <alpha-value>)',
-        surface: 'rgb(var(--color-surface) / <alpha-value>)',
-        border: 'rgb(var(--color-border) / <alpha-value>)',
-        ink: 'rgb(var(--color-ink) / <alpha-value>)',
-        'ink-light': 'rgb(var(--color-ink-light) / <alpha-value>)',
-        ember: 'rgb(var(--color-ember) / <alpha-value>)',
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        raised: 'rgb(var(--raised) / <alpha-value>)',
+        fg: 'rgb(var(--fg) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        line: 'rgb(var(--fg) / 0.12)',
+        accent: 'rgb(var(--accent) / <alpha-value>)',
       },
       fontFamily: {
-        sans: ['Inter', 'Satoshi', 'system-ui', 'sans-serif'],
-        display: ['Inter', 'Satoshi', 'system-ui', 'sans-serif'],
+        sans: ['"Geist Variable"', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono Variable"', 'ui-monospace', 'monospace'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
       },
-      animation: {
-        'fade-in': 'fadeIn 0.3s ease-out',
-        'fade-in-up': 'fadeInUp 0.4s ease-out',
-        'aurora': 'aurora 20s ease-in-out infinite alternate',
+      transitionTimingFunction: {
+        expo: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        quint: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
       keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
+        marquee: {
+          from: { transform: 'translate3d(0,0,0)' },
+          to: { transform: 'translate3d(-50%,0,0)' },
         },
-        fadeInUp: {
-          '0%': { opacity: '0', transform: 'translateY(2px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
-        aurora: {
-          '0%': { transform: 'translate(0%, 0%) scale(1)' },
-          '50%': { transform: 'translate(-5%, 5%) scale(1.05)' },
-          '100%': { transform: 'translate(5%, -5%) scale(1)' },
-        },
-        'spin-reverse': {
-          from: { transform: 'rotate(360deg)' },
-          to: { transform: 'rotate(0deg)' }
-        }
+        blink: { '50%': { opacity: '0' } },
       },
       animation: {
-        'fade-in': 'fadeIn 0.3s ease-out',
-        'fade-in-up': 'fadeInUp 0.4s ease-out',
-        'aurora': 'aurora 20s ease-in-out infinite alternate',
+        blink: 'blink 1s steps(1) infinite',
       },
     },
   },
   plugins: [],
-}
+};

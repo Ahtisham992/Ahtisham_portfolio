@@ -1,5 +1,7 @@
 // ========================================
-// FILE: src/data/portfolio.js - UPDATED WITH LADEWAY
+// FILE: src/data/portfolio.js
+// Projects with `media.cover` (two screenshots) appear in the featured stack on the home page;
+// every other project is listed in the index below it.
 // ========================================
 export const personalInfo = {
   name: "Muhammad Ahtisham",
@@ -36,7 +38,7 @@ export const siteMetadata = {
   hero: {
     heading: personalInfo.name,
     subheading: "Full-Stack Software Engineer.",
-    description: "I design and build scalable web, mobile, and AI-powered products.",
+    description: "I build AI products and multi-tenant SaaS end to end — from row-level database security to the last pixel of the interface.",
     statusText: "Available for opportunities"
   },
   about: {
@@ -145,10 +147,11 @@ export const projects = [
       "Community-driven curation and feedback"
     ],
     media: {
-      thumbnail: "/projectSS/prismoraai/1.png",
+      cover: ["/projectSS/prismoraai/2.webp", "/projectSS/prismoraai/3.webp"],
+      thumbnail: "/projectSS/prismoraai/1.webp",
       images: [
-        "/projectSS/prismoraai/2.png",
-        "/projectSS/prismoraai/3.png",
+        "/projectSS/prismoraai/2.webp",
+        "/projectSS/prismoraai/3.webp",
         "/projectSS/prismoraai/4.mp4"
       ],
       video: ""
@@ -199,20 +202,21 @@ export const projects = [
       "Groq-powered Llama 3 inference for fast, cost-efficient AI qualification at scale"
     ],
     media: {
-      thumbnail: "/projectSS/ladeway/0.png",
+      cover: ["/projectSS/ladeway/3.webp", "/projectSS/ladeway/7.webp"],
+      thumbnail: "/projectSS/ladeway/0.webp",
       images: [
-        "/projectSS/ladeway/1.png",
-        "/projectSS/ladeway/2.png",
-        "/projectSS/ladeway/3.png",
-        "/projectSS/ladeway/4.png",
-        "/projectSS/ladeway/5.png",
-        "/projectSS/ladeway/6.png",
-        "/projectSS/ladeway/7.png",
-        "/projectSS/ladeway/8.png",
-        "/projectSS/ladeway/9.png",
-        "/projectSS/ladeway/10.png",
-        "/projectSS/ladeway/11.png",
-        "/projectSS/ladeway/12.png"
+        "/projectSS/ladeway/1.webp",
+        "/projectSS/ladeway/2.webp",
+        "/projectSS/ladeway/3.webp",
+        "/projectSS/ladeway/4.webp",
+        "/projectSS/ladeway/5.webp",
+        "/projectSS/ladeway/6.webp",
+        "/projectSS/ladeway/7.webp",
+        "/projectSS/ladeway/8.webp",
+        "/projectSS/ladeway/9.webp",
+        "/projectSS/ladeway/10.webp",
+        "/projectSS/ladeway/11.webp",
+        "/projectSS/ladeway/12.webp"
       ],
       video: ""
     },
@@ -247,11 +251,11 @@ export const projects = [
       "CI/CD pipeline with Docker and Kubernetes deployment"
     ],
     media: {
-      thumbnail: "/projectSS/DES/0.png",
+      thumbnail: "/projectSS/DES/0.webp",
       // images: [
-      //   "/projectSS/turingplatform/1.png",
-      //   "/projectSS/turingplatform/2.png",
-      //   "/projectSS/turingplatform/3.png"
+      //   "/projectSS/turingplatform/1.webp",
+      //   "/projectSS/turingplatform/2.webp",
+      //   "/projectSS/turingplatform/3.webp"
       // ],
       video: ""
     },
@@ -291,18 +295,19 @@ export const projects = [
       "Automated CI/CD deployment to Vercel and Render"
     ],
     media: {
+      cover: ["/projectSS/devflowai/2.webp", "/projectSS/devflowai/7.webp"],
       thumbnail: "/projectSS/devflowai/1.webp",
       images: [
-        "/projectSS/devflowai/2.png",
-        "/projectSS/devflowai/3.png",
-        "/projectSS/devflowai/4.png",
-        "/projectSS/devflowai/5.png",
-        "/projectSS/devflowai/6.png",
-        "/projectSS/devflowai/7.png",
-        "/projectSS/devflowai/8.png",
-        "/projectSS/devflowai/9.png",
-        "/projectSS/devflowai/10.png",
-        "/projectSS/devflowai/11.png"
+        "/projectSS/devflowai/2.webp",
+        "/projectSS/devflowai/3.webp",
+        "/projectSS/devflowai/4.webp",
+        "/projectSS/devflowai/5.webp",
+        "/projectSS/devflowai/6.webp",
+        "/projectSS/devflowai/7.webp",
+        "/projectSS/devflowai/8.webp",
+        "/projectSS/devflowai/9.webp",
+        "/projectSS/devflowai/10.webp",
+        "/projectSS/devflowai/11.webp"
       ],
       video: ""
     },
@@ -350,14 +355,15 @@ export const projects = [
       "Dark mode support with responsive design"
     ],
     media: {
-      thumbnail: "/projectSS/salescare/0.png",
+      cover: ["/projectSS/salescare/2.webp", "/projectSS/salescare/3.webp"],
+      thumbnail: "/projectSS/salescare/0.webp",
       images: [
-        "/projectSS/salescare/1.png",
-        "/projectSS/salescare/2.png",
-        "/projectSS/salescare/3.png",
-        "/projectSS/salescare/4.png",
-        "/projectSS/salescare/5.png",
-        "/projectSS/salescare/6.png",
+        "/projectSS/salescare/1.webp",
+        "/projectSS/salescare/2.webp",
+        "/projectSS/salescare/3.webp",
+        "/projectSS/salescare/4.webp",
+        "/projectSS/salescare/5.webp",
+        "/projectSS/salescare/6.webp",
       ],
       video: null
     },
@@ -408,16 +414,17 @@ export const projects = [
       "Secure JWT-based authentication and authorization"
     ],
     media: {
-      thumbnail: "/projectSS/gadgetpro/0.png",
+      cover: ["/projectSS/gadgetpro/1.webp", "/projectSS/gadgetpro/4.webp"],
+      thumbnail: "/projectSS/gadgetpro/0.webp",
       images: [
-        "/projectSS/gadgetpro/1.png",
-        "/projectSS/gadgetpro/2.png",
-        "/projectSS/gadgetpro/3.png",
-        "/projectSS/gadgetpro/4.png",
-        "/projectSS/gadgetpro/5.png",
-        "/projectSS/gadgetpro/6.png",
-        "/projectSS/gadgetpro/7.png",
-        "/projectSS/gadgetpro/8.png",
+        "/projectSS/gadgetpro/1.webp",
+        "/projectSS/gadgetpro/2.webp",
+        "/projectSS/gadgetpro/3.webp",
+        "/projectSS/gadgetpro/4.webp",
+        "/projectSS/gadgetpro/5.webp",
+        "/projectSS/gadgetpro/6.webp",
+        "/projectSS/gadgetpro/7.webp",
+        "/projectSS/gadgetpro/8.webp",
       ],
       video: null
     },
@@ -469,13 +476,14 @@ export const projects = [
       "Real-world edtech problem solving (learning + assessment system)"
     ],
     media: {
-      thumbnail: "/projectSS/slidemindai/logo.png",
+      cover: ["/projectSS/slidemindai/1.webp", "/projectSS/slidemindai/3.webp"],
+      thumbnail: "/projectSS/slidemindai/1.webp",
       images: [
-        "/projectSS/slidemindai/1.png",
-        "/projectSS/slidemindai/2.png",
-        "/projectSS/slidemindai/3.png",
-        "/projectSS/slidemindai/4.png",
-        "/projectSS/slidemindai/5.png"
+        "/projectSS/slidemindai/1.webp",
+        "/projectSS/slidemindai/2.webp",
+        "/projectSS/slidemindai/3.webp",
+        "/projectSS/slidemindai/4.webp",
+        "/projectSS/slidemindai/5.webp"
       ],
       video: ""
     },
@@ -515,9 +523,9 @@ export const projects = [
       "Category-based Dua organisation"
     ],
     media: {
-      thumbnail: "/projectSS/smartdua/1.png",
+      thumbnail: "/projectSS/smartdua/1.webp",
       images: [
-        "/projectSS/smartdua/1.png",
+        "/projectSS/smartdua/1.webp",
       ],
       video: null
     },
@@ -555,10 +563,10 @@ export const projects = [
       "Health check monitoring"
     ],
     media: {
-      thumbnail: "/projectSS/postureagent/1.png",
+      thumbnail: "/projectSS/postureagent/1.webp",
       images: [
-        "/projectSS/postureagent/1.png",
-        "/projectSS/postureagent/2.png",
+        "/projectSS/postureagent/1.webp",
+        "/projectSS/postureagent/2.webp",
       ],
       video: null
     },
@@ -590,12 +598,12 @@ export const projects = [
       "Scalable cloud architecture"
     ],
     media: {
-      thumbnail: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80",
+      thumbnail: "/projectSS/photogallery/1.webp",
       images: [
-        "/projectSS/photogallery/1.png",
-        "/projectSS/photogallery/2.png",
-        "/projectSS/photogallery/3.png",
-        "/projectSS/photogallery/4.png",
+        "/projectSS/photogallery/1.webp",
+        "/projectSS/photogallery/2.webp",
+        "/projectSS/photogallery/3.webp",
+        "/projectSS/photogallery/4.webp",
       ],
       video: null
     },
@@ -627,11 +635,8 @@ export const projects = [
       "Interactive CLI interface"
     ],
     media: {
-      thumbnail: "https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800&q=80",
-      images: [
-        "https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=1200&q=80",
-        "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=1200&q=80"
-      ],
+      thumbnail: null,
+      images: [],
       video: null
     },
     github: "https://github.com/Ahtisham992/ai_code_assistant",
@@ -662,10 +667,8 @@ export const projects = [
       "Fee payment and result tracking system"
     ],
     media: {
-      thumbnail: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=1200&q=80",
-      images: [
-        "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=1200&q=80"
-      ],
+      thumbnail: null,
+      images: [],
       video: null
     },
     github: "https://github.com/Rayyan9477/University-Management-System",

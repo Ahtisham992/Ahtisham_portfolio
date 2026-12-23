@@ -1,57 +1,92 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { experience, siteMetadata } from '../data/portfolio';
+import React, { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import SplitReveal from './ui/SplitReveal';
+import { FadeIn, Rule, SectionHead } from './ui/primitives';
+import { pad } from '../lib/motion';
+import { experience, education } from '../data/portfolio';
+
+const Row = ({ index, period, title, org, location, points, tag }) => (
+  <div className="group relative">
+    <Rule delay={0.05} />
+    <div className="absolute inset-0 origin-bottom scale-y-0 bg-raised transition-transform duration-700 ease-expo group-hover:scale-y-100" />
+    <FadeIn y={20} className="relative grid grid-cols-12 gap-x-4 gap-y-4 px-0 py-8 md:px-4 md:py-10">
+      <div className="col-span-12 flex items-center gap-4 md:col-span-3 md:block">
+        <span className="font-mono text-xs text-accent">{pad(index)}</span>
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted md:mt-3">{period}</p>
+        {tag && <span className="chip md:mt-4">{tag}</span>}
+      </div>
+      <div className="col-span-12 md:col-span-5">
+        <h3 className="text-[clamp(1.5rem,2.6vw,2.4rem)] font-medium leading-[1.05] tracking-[-0.04em] transition-transform duration-700 ease-expo group-hover:translate-x-2">
+          {title}
+        </h3>
+        <p className="mt-3 text-[15px] text-fg/80">{org}</p>
+        <p className="mt-1 text-sm text-muted">{location}</p>
+      </div>
+      <ul className="col-span-12 space-y-3 md:col-span-4">
+        {points.map((pt) => (
+          <li key={pt} className="flex gap-3 text-[15px] leading-relaxed text-fg/70">
+            <span className="mt-[0.6em] h-px w-3 shrink-0 bg-accent" />
+            {pt}
+          </li>
+        ))}
+      </ul>
+    </FadeIn>
+  </div>
+);
 
 const Experience = () => {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.7', 'end 0.6'] });
+  const line = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
+
   return (
-    <section id="experience" className="section-padding border-t border-border bg-surface">
-      <div className="container-custom">
-        <div className="mb-16">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-ember mb-2">{siteMetadata.experience.heading}</h2>
-          <p className="text-3xl font-medium tracking-tight text-ink max-w-2xl">
-            {siteMetadata.experience.description}
-          </p>
-        </div>
+    <section id="experience" className="relative py-28 md:py-40">
+      <div className="shell">
+        <SectionHead index="03" label="Experience" note={`${experience.length} roles · 1 degree`} />
 
-        <div className="max-w-4xl relative">
-          {/* Vertical line */}
-          <div className="absolute left-[7px] md:left-[11px] top-2 bottom-2 w-[1px] bg-border" />
-
-          <div className="space-y-16">
-            {experience.map((job, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, x: -10 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.4, delay: index * 0.1 }}
-                className="relative pl-10 md:pl-16"
-              >
-                {/* Dot */}
-                <div className="absolute left-[3px] md:left-[7px] top-2 w-[9px] h-[9px] bg-bone border-[2px] border-ink rounded-full" />
-
-                <div className="flex flex-col md:flex-row md:items-baseline md:justify-between mb-4 gap-2">
-                  <div>
-                    <h3 className="text-xl font-bold text-ink">{job.title}</h3>
-                    <div className="text-ink-light font-medium mt-1">
-                      {job.company} &middot; {job.location}
-                    </div>
-                  </div>
-                  <div className="text-sm text-ink-light font-mono shrink-0">
-                    {job.period}
-                  </div>
+        <div className="mt-14 grid grid-cols-1 gap-12 md:mt-20 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <div className="lg:sticky lg:top-[calc(var(--nav-h)+40px)]">
+              <SplitReveal as="h2" text={'Where I\u2019ve\n*worked*'} className="display text-[clamp(3.25rem,7vw,7rem)]" />
+              <FadeIn delay={0.3}>
+                <p className="mt-8 max-w-xs text-fg/70">
+                  From internship to full-time engineering — shipping production software for teams in Pakistan and
+                  Europe.
+                </p>
+                <div className="mt-10 hidden items-center gap-4 lg:flex">
+                  <span className="font-mono text-xs text-muted">2024</span>
+                  <span className="relative h-px flex-1 bg-fg/10">
+                    <motion.span style={{ width: line }} className="absolute inset-y-0 left-0 bg-accent" />
+                  </span>
+                  <span className="font-mono text-xs text-muted">Now</span>
                 </div>
+              </FadeIn>
+            </div>
+          </div>
 
-                <ul className="space-y-3 mt-4">
-                  {job.responsibilities.map((resp, i) => (
-                    <li key={i} className="text-ink leading-relaxed text-sm md:text-base flex gap-3">
-                      <span className="text-border mt-2 w-1 h-1 bg-border rounded-full block flex-shrink-0" />
-                      {resp}
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
+          <div ref={ref} className="lg:col-span-8">
+            {experience.map((job, i) => (
+              <Row
+                key={job.company + job.period}
+                index={i + 1}
+                period={job.period}
+                title={job.title}
+                org={job.company}
+                location={job.location}
+                points={job.responsibilities}
+                tag={i === 0 ? 'Current' : undefined}
+              />
             ))}
+            <Row
+              index={experience.length + 1}
+              period={education.period}
+              title={education.degree}
+              org={education.institution}
+              location={education.location}
+              points={education.details}
+              tag="Education"
+            />
+            <Rule />
           </div>
         </div>
       </div>

@@ -1,167 +1,237 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Github, Linkedin, Instagram, Mail } from 'lucide-react';
-import { personalInfo, siteMetadata } from '../data/portfolio';
+import { AnimatePresence, motion } from 'framer-motion';
 import emailjs from '@emailjs/browser';
+import SplitReveal from './ui/SplitReveal';
+import Magnetic from './ui/Magnetic';
+import { FadeIn, Rule, SectionHead, SlideArrow } from './ui/primitives';
+import { useLocalTime } from '../lib/useLocalTime';
+import { EASE, socialLabel } from '../lib/motion';
+import { personalInfo } from '../data/portfolio';
+
+const Field = ({ id, label, index, textarea, ...props }) => {
+  const Comp = textarea ? 'textarea' : 'input';
+  return (
+    <label htmlFor={id} className="group relative block">
+      <span className="eyebrow flex items-center gap-3">
+        <span className="text-accent">{index}</span>
+        {label}
+      </span>
+      <Comp
+        id={id}
+        {...props}
+        className="mt-3 w-full resize-none border-0 border-b border-fg/15 bg-transparent px-0 pb-4 pt-1 text-xl text-fg outline-none transition-colors placeholder:text-fg/25 focus:border-fg/15 md:text-2xl"
+      />
+      <span className="pointer-events-none absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-accent transition-transform duration-700 ease-expo group-focus-within:scale-x-100" />
+    </label>
+  );
+};
+
+const Clock = () => <>{useLocalTime(false)}</>;
 
 const Contact = () => {
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
-  const [status, setStatus] = useState('idle'); // idle, sending, success, error
+  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const [status, setStatus] = useState('idle');
+  const [copied, setCopied] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setStatus('sending');
-    
+  const copyEmail = async () => {
     try {
-      await emailjs.send(
-        "service_ntd8qaa",
-        "template_we8jt3l",
-        {
-          from_name: formData.name,
-          from_email: formData.email,
-          subject: "Message from Portfolio",
-          message: formData.message,
-        },
-        { publicKey: "HF9NDuUkZ7bfuNXto" }
-      );
-      setStatus('success');
-      setFormData({ name: '', email: '', message: '' });
-      setTimeout(() => setStatus('idle'), 4000);
-    } catch (error) {
-      console.error("EmailJS Error:", error);
-      setStatus('error');
+      await navigator.clipboard.writeText(personalInfo.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.location.href = `mailto:${personalInfo.email}`;
     }
   };
 
+  const submit = async (e) => {
+    e.preventDefault();
+    setStatus('sending');
+    try {
+      await emailjs.send(
+        'service_ntd8qaa',
+        'template_we8jt3l',
+        {
+          from_name: form.name,
+          from_email: form.email,
+          subject: 'Message from Portfolio',
+          message: form.message,
+        },
+        { publicKey: 'HF9NDuUkZ7bfuNXto' }
+      );
+      setStatus('success');
+      setForm({ name: '', email: '', message: '' });
+      setTimeout(() => setStatus('idle'), 5000);
+    } catch (err) {
+      console.error('EmailJS Error:', err);
+      setStatus('error');
+      setTimeout(() => setStatus('idle'), 5000);
+    }
+  };
+
+  const label = {
+    idle: 'Send message',
+    sending: 'Sending…',
+    success: 'Message sent — thank you',
+    error: 'Something broke — try email',
+  }[status];
+
   return (
-    <section id="contact" className="section-padding border-t border-border bg-bone">
-      <div className="container-custom">
-        <div className="mb-16">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-ember mb-2">{siteMetadata.contact.heading}</h2>
-          <p className="text-3xl font-medium tracking-tight text-ink">
-            {siteMetadata.contact.description}
-          </p>
+    <section id="contact" className="relative overflow-hidden pb-20 pt-28 md:pt-40">
+      <div className="shell">
+        <SectionHead index="05" label="Contact" note="Usually replies within a day" />
+
+        <div className="mt-14 md:mt-20">
+          <SplitReveal
+            as="h2"
+            text={'Let\u2019s build\nsomething *remarkable.*'}
+            stagger={0.08}
+            className="display text-[clamp(3.5rem,11vw,11rem)]"
+          />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-16 md:gap-24">
-          
-          {/* Left: Contact Info & Links */}
-          <motion.div 
-            initial={{ opacity: 0, x: -10 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="flex flex-col justify-center space-y-12"
-          >
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-widest text-ink-light mb-4">Email</h3>
-              <a href={`mailto:${personalInfo.email}`} className="text-xl md:text-2xl font-medium text-ink hover:text-ember transition-colors inline-flex items-center gap-3">
-                <Mail className="w-6 h-6 text-ember" />
-                {personalInfo.email}
+        <div className="mt-14 flex flex-col gap-10 md:mt-20 md:flex-row md:items-center md:justify-between">
+          <FadeIn>
+            <p className="eyebrow mb-4">Write to me</p>
+            <button
+              onClick={copyEmail}
+              data-cursor={copied ? 'Copied' : 'Copy'}
+              className="group relative text-left text-[clamp(1.5rem,3.6vw,3.25rem)] font-medium tracking-[-0.04em]"
+              aria-label={`Copy email address ${personalInfo.email}`}
+            >
+              <span className="link-u">{personalInfo.email}</span>
+              <AnimatePresence>
+                {copied && (
+                  <motion.span
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.4, ease: EASE }}
+                    className="absolute -top-8 left-0 rounded-full bg-accent px-3 py-1 font-mono text-[11px] tracking-wider text-white"
+                  >
+                    COPIED TO CLIPBOARD
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+          </FadeIn>
+          <FadeIn delay={0.15}>
+            <Magnetic strength={0.45}>
+              <a
+                href={`mailto:${personalInfo.email}`}
+                className="group relative grid h-36 w-36 place-items-center overflow-hidden rounded-full bg-accent text-white md:h-44 md:w-44"
+              >
+                <span className="absolute inset-0 scale-0 rounded-full bg-fg transition-transform duration-700 ease-expo group-hover:scale-100" />
+                <span className="relative text-center text-sm font-medium transition-colors duration-500 group-hover:text-canvas">
+                  Get in
+                  <br />
+                  <span className="serif-i text-2xl">touch</span>
+                </span>
               </a>
+            </Magnetic>
+          </FadeIn>
+        </div>
+
+        <div className="mt-24 grid grid-cols-1 gap-16 md:mt-32 lg:grid-cols-12">
+          <form onSubmit={submit} className="space-y-10 lg:col-span-7">
+            <div className="grid grid-cols-1 gap-10 sm:grid-cols-2">
+              <Field
+                id="name"
+                index="01"
+                label="Your name"
+                required
+                autoComplete="name"
+                placeholder="Jane Doe"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+              <Field
+                id="email"
+                index="02"
+                label="Your email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="jane@company.com"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
             </div>
-
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-widest text-ink-light mb-4">Socials</h3>
-              <div className="flex gap-6">
-                <a href={personalInfo.social.linkedin} target="_blank" rel="noopener noreferrer" className="p-3 bg-surface border border-border text-ink hover:text-ember hover:border-ember transition-all rounded-lg">
-                  <Linkedin className="w-6 h-6" />
-                </a>
-                <a href={personalInfo.social.github} target="_blank" rel="noopener noreferrer" className="p-3 bg-surface border border-border text-ink hover:text-ember hover:border-ember transition-all rounded-lg">
-                  <Github className="w-6 h-6" />
-                </a>
-                <a href={personalInfo.social.instagram} target="_blank" rel="noopener noreferrer" className="p-3 bg-surface border border-border text-ink hover:text-ember hover:border-ember transition-all rounded-lg">
-                  <Instagram className="w-6 h-6" />
-                </a>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-widest text-ink-light mb-4">Location</h3>
-              <p className="text-xl font-medium text-ink">
-                {personalInfo.location}
-              </p>
-            </div>
-          </motion.div>
-
-          {/* Right: JS Style Form */}
-          <motion.div 
-            initial={{ opacity: 0, x: 10 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="bg-surface p-6 sm:p-8 border border-border rounded-lg shadow-sm relative overflow-hidden"
-          >
-            <div className="flex gap-2 mb-6 border-b border-border pb-4">
-              <div className="w-3 h-3 rounded-full bg-border" />
-              <div className="w-3 h-3 rounded-full bg-border" />
-              <div className="w-3 h-3 rounded-full bg-border" />
-            </div>
-            
-            <div className="text-ink-light font-mono text-sm mb-6 flex items-center gap-2">
-              <span className="text-ember font-bold">const</span> sendMessage = <span className="text-ember font-bold">async</span> (data) =&gt; &#123;
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-6 font-mono text-sm pl-4 border-l-2 border-border/50 ml-2">
-              <div>
-                <label className="block text-ink-light mb-1">
-                  <span className="text-ember font-bold">const</span> name = 
-                </label>
-                <input 
-                  type="text" 
-                  required
-                  placeholder="'Your Name'"
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="w-full bg-bone border border-border text-ink focus:border-ember focus:ring-1 focus:ring-ember focus:outline-none py-2 px-3 rounded-md transition-all"
-                />
-              </div>
-
-              <div>
-                <label className="block text-ink-light mb-1">
-                  <span className="text-ember font-bold">const</span> email = 
-                </label>
-                <input 
-                  type="email" 
-                  required
-                  placeholder="'your@email.com'"
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  className="w-full bg-bone border border-border text-ink focus:border-ember focus:ring-1 focus:ring-ember focus:outline-none py-2 px-3 rounded-md transition-all"
-                />
-              </div>
-
-              <div>
-                <label className="block text-ink-light mb-1">
-                  <span className="text-ember font-bold">const</span> message = 
-                </label>
-                <textarea 
-                  required
-                  rows="3"
-                  placeholder="`Hello Ahtisham...`"
-                  value={formData.message}
-                  onChange={(e) => setFormData({...formData, message: e.target.value})}
-                  className="w-full bg-bone border border-border text-ink focus:border-ember focus:ring-1 focus:ring-ember focus:outline-none p-3 rounded-md resize-none transition-all"
-                />
-              </div>
-
-              <div className="pt-2">
-                <button 
-                  type="submit" 
-                  disabled={status === 'sending' || status === 'success'}
-                  className="w-full bg-ember text-white font-sans font-medium px-6 py-3 rounded-md hover:bg-[#e04518] transition-colors disabled:opacity-50 shadow-sm"
+            <Field
+              id="message"
+              index="03"
+              label="Your message"
+              textarea
+              rows={4}
+              required
+              placeholder="Tell me about the role or project…"
+              value={form.message}
+              onChange={(e) => setForm({ ...form, message: e.target.value })}
+            />
+            <button
+              type="submit"
+              disabled={status === 'sending' || status === 'success'}
+              className="group relative inline-flex items-center gap-4 overflow-hidden rounded-full bg-fg py-4 pl-7 pr-5 text-[15px] font-medium text-canvas disabled:opacity-70"
+            >
+              <span
+                className={`absolute inset-0 rounded-full transition-transform duration-500 ease-expo ${
+                  status === 'error' ? 'translate-y-0 bg-red-600' : 'translate-y-full bg-accent group-hover:translate-y-0'
+                }`}
+              />
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={status}
+                  className="relative"
+                  initial={{ y: 14, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -14, opacity: 0 }}
+                  transition={{ duration: 0.35, ease: EASE }}
                 >
-                  {status === 'idle' && 'await api.send(data)'}
-                  {status === 'sending' && 'Sending...'}
-                  {status === 'success' && 'return { success: true }'}
-                  {status === 'error' && 'throw new Error()'}
-                </button>
+                  {label}
+                </motion.span>
+              </AnimatePresence>
+              <SlideArrow className="relative h-4 w-4" />
+            </button>
+          </form>
+
+          <div className="lg:col-span-4 lg:col-start-9">
+            <p className="eyebrow mb-4">Elsewhere</p>
+            {Object.entries(personalInfo.social).map(([name, href], i) => (
+              <div key={name}>
+                <Rule delay={i * 0.06} />
+                <a href={href} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between py-5">
+                  <span className="text-lg transition-transform duration-500 ease-expo group-hover:translate-x-2">
+                    {socialLabel(name)}
+                  </span>
+                  <SlideArrow diagonal className="h-4 w-4" />
+                </a>
               </div>
-            </form>
-
-            <div className="text-ink-light font-mono text-sm mt-6">
-              &#125;;
+            ))}
+            <Rule />
+            <a
+              href={personalInfo.resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-center justify-between py-5"
+            >
+              <span className="text-lg transition-transform duration-500 ease-expo group-hover:translate-x-2">
+                Résumé <span className="font-mono text-xs text-muted">PDF</span>
+              </span>
+              <SlideArrow diagonal className="h-4 w-4" />
+            </a>
+            <Rule />
+            <div className="grid grid-cols-2 gap-6 pt-8">
+              <div>
+                <p className="eyebrow mb-2">Location</p>
+                <p className="text-[15px]">{personalInfo.location}</p>
+              </div>
+              <div>
+                <p className="eyebrow mb-2">Local time</p>
+                <p className="text-[15px] tabular-nums">
+                  <Clock /> PKT
+                </p>
+              </div>
             </div>
-          </motion.div>
-
+          </div>
         </div>
       </div>
     </section>

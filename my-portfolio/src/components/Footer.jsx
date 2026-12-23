@@ -1,58 +1,90 @@
-import React from 'react';
-import { personalInfo, siteMetadata } from '../data/portfolio';
+import React, { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import Magnetic from './ui/Magnetic';
+import { useSmoothScroll } from '../context/SmoothScroll';
+import { useSectionNav, NAV_LINKS } from '../lib/nav';
+import { personalInfo } from '../data/portfolio';
+import { socialLabel } from '../lib/motion';
 
 const Footer = () => {
+  const ref = useRef(null);
+  const { scrollTo } = useSmoothScroll();
+  const goTo = useSectionNav();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
+  const y = useTransform(scrollYProgress, [0, 1], ['45%', '0%']);
+  const lastName = personalInfo.name.split(' ').slice(-1)[0];
+
   return (
-    <footer className="border-t border-border bg-surface pt-16 pb-8">
-      <div className="container-custom">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
-          <div className="md:col-span-2">
-            <a href="#home" className="text-3xl font-black tracking-tighter flex items-center mb-6">
-              <span className="text-ember">M</span>
-              <span className="text-ink">A</span>
-            </a>
-            <p className="text-ink-light max-w-sm mb-6 leading-relaxed">
-              {siteMetadata.footer.description}
+    <footer ref={ref} className="relative overflow-hidden border-t border-fg/10 pt-16">
+      <div className="shell">
+        <div className="grid grid-cols-2 gap-10 md:grid-cols-12">
+          <div className="col-span-2 md:col-span-5">
+            <p className="max-w-sm text-lg leading-relaxed text-fg/70">
+              Engineering robust, scalable software and AI products. Open to remote and on-site opportunities.
             </p>
-            <div className="flex items-center gap-4 text-sm font-bold text-ink">
-              <div className="w-2 h-2 rounded-full bg-ember animate-pulse" />
-              Open to new opportunities
-            </div>
           </div>
-
-          <div>
-            <h4 className="text-sm font-bold uppercase tracking-widest text-ink mb-6">Navigation</h4>
-            <ul className="space-y-4">
-              <li><a href="#about" className="text-ink-light hover:text-ember transition-colors">About</a></li>
-              <li><a href="#projects" className="text-ink-light hover:text-ember transition-colors">Projects</a></li>
-              <li><a href="#experience" className="text-ink-light hover:text-ember transition-colors">Experience</a></li>
-              <li><a href="#capabilities" className="text-ink-light hover:text-ember transition-colors">Capabilities</a></li>
+          <div className="md:col-span-2 md:col-start-8">
+            <p className="eyebrow mb-4">Index</p>
+            <ul className="space-y-2">
+              {NAV_LINKS.map((l) => (
+                <li key={l.id}>
+                  <a
+                    href={`#${l.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      goTo(l.id);
+                    }}
+                    className="link-u text-[15px]"
+                  >
+                    {l.name}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
-
-          <div>
-            <h4 className="text-sm font-bold uppercase tracking-widest text-ink mb-6">Connect</h4>
-            <ul className="space-y-4">
-              <li><a href={personalInfo.social.github} target="_blank" rel="noopener noreferrer" className="text-ink-light hover:text-ember transition-colors">GitHub</a></li>
-              <li><a href={personalInfo.social.linkedin} target="_blank" rel="noopener noreferrer" className="text-ink-light hover:text-ember transition-colors">LinkedIn</a></li>
-              <li><a href={personalInfo.social.instagram} target="_blank" rel="noopener noreferrer" className="text-ink-light hover:text-ember transition-colors">Instagram</a></li>
-              <li><a href={`mailto:${personalInfo.email}`} className="text-ink-light hover:text-ember transition-colors">Email</a></li>
+          <div className="md:col-span-2">
+            <p className="eyebrow mb-4">Social</p>
+            <ul className="space-y-2">
+              {Object.entries(personalInfo.social).map(([k, v]) => (
+                <li key={k}>
+                  <a href={v} target="_blank" rel="noopener noreferrer" className="link-u text-[15px]">
+                    {socialLabel(k)}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
-        </div>
-
-        <div className="border-t border-border pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="text-sm text-ink-light font-medium">
-            &copy; {new Date().getFullYear()} Muhammad Ahtisham. All rights reserved.
+          <div className="col-span-2 flex items-start md:col-span-1 md:justify-end">
+            <Magnetic strength={0.4}>
+              <button
+                onClick={() => scrollTo(0, { duration: 2.2 })}
+                className="group grid h-14 w-14 place-items-center rounded-full border border-fg/20 transition-colors hover:border-accent hover:bg-accent hover:text-white"
+                aria-label="Back to top"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform duration-500 ease-expo group-hover:-translate-y-0.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                  <path d="M12 20V4M6 10l6-6 6 6" />
+                </svg>
+              </button>
+            </Magnetic>
           </div>
-          
-          <button 
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="text-sm font-medium text-ink-light hover:text-ember transition-colors flex items-center gap-1"
-          >
-            Back to top &uarr;
-          </button>
         </div>
+      </div>
+
+      <div className="relative mt-16 select-none" aria-hidden="true">
+        <motion.div
+          style={{ y }}
+          className="display whitespace-nowrap text-center text-[23vw] leading-[0.8] tracking-[-0.065em] text-fg"
+        >
+          {lastName}
+          <span className="text-accent">.</span>
+        </motion.div>
+      </div>
+
+      <div className="shell relative flex flex-col gap-2 border-t border-fg/10 py-6 sm:flex-row sm:items-center sm:justify-between">
+        <span className="eyebrow">
+          © {new Date().getFullYear()} {personalInfo.name}
+        </span>
+        <span className="eyebrow">Designed &amp; engineered in Islamabad</span>
       </div>
     </footer>
   );

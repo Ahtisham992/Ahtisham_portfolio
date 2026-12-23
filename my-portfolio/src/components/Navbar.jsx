@@ -1,141 +1,236 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Sun, Moon, Menu, X } from 'lucide-react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
+import { useLocation } from 'react-router-dom';
+import { NAV_LINKS, useSectionNav, whenMounted } from '../lib/nav';
 import { useTheme } from '../context/ThemeContext';
+import { useSmoothScroll, useScrollLock } from '../context/SmoothScroll';
+import ScrambleText from './ui/ScrambleText';
+import Magnetic from './ui/Magnetic';
+import { EASE, EASE_IN_OUT, pad, socialLabel } from '../lib/motion';
+import { personalInfo } from '../data/portfolio';
+
+const ThemeIcon = ({ theme }) => (
+  <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <circle cx="12" cy="12" r="8.25" />
+    <motion.path
+      d="M12 3.75a8.25 8.25 0 0 1 0 16.5z"
+      fill="currentColor"
+      stroke="none"
+      animate={{ rotate: theme === 'dark' ? 0 : 180 }}
+      style={{ originX: '50%', originY: '50%' }}
+      transition={{ duration: 0.8, ease: EASE }}
+    />
+  </svg>
+);
 
 const Navbar = () => {
-  const [scrolled, setScrolled] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
-  const navigate = useNavigate();
   const location = useLocation();
+  const goTo = useSectionNav();
+  const { scrollTo } = useSmoothScroll();
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [activeId, setActive] = useState('');
+  const active = location.pathname === '/' ? activeId : '';
+  const [hoverKey, setHoverKey] = useState({});
+  const { scrollY } = useScroll();
+  useScrollLock(open);
+
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setScrolled(y > 40);
+    setHidden(y > 160 && y > prev && !open);
+  });
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
+    if (location.pathname !== '/') return undefined;
+    let io;
+    let cancelled = false;
+    // The home page mounts only after the previous route's exit animation.
+    whenMounted(NAV_LINKS[NAV_LINKS.length - 1].id, () => {
+      if (cancelled) return;
+      setActive('');
+      io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) setActive(e.target.id);
+          });
+        },
+        { rootMargin: '-45% 0px -50% 0px' }
+      );
+      NAV_LINKS.forEach((l) => {
+        const el = document.getElementById(l.id);
+        if (el) io.observe(el);
+      });
+    });
+    return () => {
+      cancelled = true;
+      io?.disconnect();
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [location.pathname]);
 
-  const navLinks = [
-    { name: 'About', href: '#about' },
-    { name: 'Projects', href: '#projects' },
-    { name: 'Experience', href: '#experience' },
-    { name: 'Capabilities', href: '#capabilities' },
-    { name: 'Contact', href: '#contact' },
-  ];
-
-  const handleNavClick = (e, href) => {
+  const handleNav = (e, id) => {
     e.preventDefault();
-    const id = href.replace('#', '');
-    setIsOpen(false);
-    if (location.pathname === '/') {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/');
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
-    }
+    setOpen(false);
+    goTo(id);
   };
+
+  const openPalette = () => window.dispatchEvent(new CustomEvent('open-palette'));
 
   return (
     <>
-      <motion.nav
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.5 }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled ? 'glass py-4' : 'bg-transparent py-6'
-        }`}
+      <motion.header
+        initial={{ y: 0 }}
+        animate={{ y: hidden ? '-110%' : '0%' }}
+        transition={{ duration: 0.6, ease: EASE }}
+        className="fixed inset-x-0 top-0 z-[80]"
       >
-        <div className="container-custom flex items-center justify-between">
-          <a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="text-2xl font-black tracking-tighter flex items-center z-[60]">
-            <span className="text-ember">M</span>
-            <span className="text-ink">A</span>
+        <div
+          className={`absolute inset-0 border-b transition-all duration-500 ${
+            scrolled && !open ? 'border-fg/10 bg-canvas/70 backdrop-blur-xl' : 'border-transparent bg-transparent'
+          }`}
+        />
+        <nav className="shell relative grid h-[var(--nav-h)] grid-cols-2 items-center md:grid-cols-12" aria-label="Primary">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              setOpen(false);
+              if (location.pathname === '/') scrollTo(0);
+              else goTo('home');
+            }}
+            className="group col-span-1 flex items-center gap-3 md:col-span-3"
+            aria-label="Home"
+          >
+            <span className="relative grid h-8 w-8 place-items-center overflow-hidden rounded-full bg-fg text-canvas">
+              <span className="serif-i text-[17px] leading-none transition-transform duration-500 ease-expo group-hover:-translate-y-8">
+                a
+              </span>
+              <span className="serif-i absolute translate-y-8 text-[17px] leading-none transition-transform duration-500 ease-expo group-hover:translate-y-0">
+                a
+              </span>
+            </span>
+            <span className="hidden text-sm font-medium tracking-tight sm:block">{personalInfo.name}</span>
           </a>
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                onClick={(e) => handleNavClick(e, link.href)}
-                className="text-sm font-medium text-ink-light hover:text-ink transition-colors relative group"
-              >
-                {link.name}
-                <span className="absolute left-0 bottom-[-4px] w-0 h-[1px] bg-ember transition-all duration-300 group-hover:w-full"></span>
-              </a>
+          <ul className="col-span-6 hidden items-center justify-center gap-1 md:flex">
+            {NAV_LINKS.map((link, i) => (
+              <li key={link.id}>
+                <a
+                  href={`#${link.id}`}
+                  onClick={(e) => handleNav(e, link.id)}
+                  onMouseEnter={() => setHoverKey((k) => ({ ...k, [link.id]: (k[link.id] ?? 0) + 1 }))}
+                  className={`relative flex items-center gap-1.5 rounded-full px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors ${
+                    active === link.id ? 'text-fg' : 'text-muted hover:text-fg'
+                  }`}
+                >
+                  <span className="text-[9px] text-accent/80">{pad(i + 1)}</span>
+                  <ScrambleText text={link.name} play={hoverKey[link.id] ?? 0} />
+                  {active === link.id && (
+                    <motion.span
+                      layoutId="nav-active"
+                      className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent"
+                      transition={{ duration: 0.6, ease: EASE }}
+                    />
+                  )}
+                </a>
+              </li>
             ))}
-            
-            <div className="flex items-center gap-1 text-[11px] font-bold text-ink-light bg-surface px-2 py-1.5 border border-border/50 rounded ml-2 hidden lg:flex cursor-default select-none group hover:border-ember transition-colors">
-              <span className="text-ink">Cmd</span> <span className="opacity-50">+</span> <span className="text-ink">K</span>
-            </div>
+          </ul>
 
-            <button 
-              onClick={toggleTheme}
-              className="p-2 ml-2 text-ink hover:text-ember transition-colors rounded-full hover:bg-surface"
-              aria-label="Toggle Dark Mode"
+          <div className="col-span-1 flex items-center justify-end gap-2 md:col-span-3">
+            <button
+              onClick={openPalette}
+              className="hidden items-center gap-1.5 rounded-full border border-fg/15 px-3 py-1.5 font-mono text-[11px] text-muted transition-colors hover:border-fg/40 hover:text-fg lg:flex"
+              aria-label="Open command menu"
             >
-              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
-
-            <a href="#contact" onClick={(e) => handleNavClick(e, '#contact')} className="btn-primary py-2 px-5 text-sm ml-2 shadow-sm hover:shadow-md transition-all">
-              Hire Me
-            </a>
-          </div>
-
-          {/* Mobile Nav Toggle */}
-          <div className="flex md:hidden items-center gap-2 z-[60]">
-            <button 
-              onClick={toggleTheme}
-              className="p-2 text-ink hover:text-ember transition-colors rounded-full hover:bg-surface"
-              aria-label="Toggle Dark Mode"
-            >
-              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              <span className="text-[13px] leading-none">⌘</span>K
             </button>
             <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="p-2 text-ink hover:text-ember transition-colors rounded-md"
-              aria-label="Toggle Mobile Menu"
+              onClick={toggleTheme}
+              className="grid h-9 w-9 place-items-center rounded-full text-fg transition-colors hover:bg-fg/10"
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
             >
-              {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              <ThemeIcon theme={theme} />
             </button>
-          </div>
-        </div>
-      </motion.nav>
-
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-40 bg-bone flex flex-col items-center justify-center pt-20"
-          >
-            <div className="flex flex-col items-center gap-8 w-full px-6">
-              {navLinks.map((link) => (
-                <a
-                  key={link.name}
-                  href={link.href}
-                  onClick={(e) => handleNavClick(e, link.href)}
-                  className="text-2xl font-bold text-ink hover:text-ember transition-colors"
-                >
-                  {link.name}
-                </a>
-              ))}
+            <Magnetic strength={0.3} className="hidden md:inline-block">
               <a
                 href="#contact"
-                onClick={(e) => handleNavClick(e, '#contact')}
-                className="btn-primary w-full max-w-xs text-center py-4 mt-4 text-lg"
+                onClick={(e) => handleNav(e, 'contact')}
+                className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-fg px-4 py-2 text-[13px] font-medium text-canvas"
               >
-                Hire Me
+                <span className="absolute inset-0 translate-y-full rounded-full bg-accent transition-transform duration-500 ease-expo group-hover:translate-y-0" />
+                <span className="relative">Let&rsquo;s talk</span>
               </a>
+            </Magnetic>
+            <button
+              onClick={() => setOpen((o) => !o)}
+              className="relative grid h-9 w-9 place-items-center rounded-full md:hidden"
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              aria-expanded={open}
+            >
+              <span
+                className={`absolute h-px w-5 bg-fg transition-transform duration-500 ease-expo ${
+                  open ? 'rotate-45' : '-translate-y-[4px]'
+                }`}
+              />
+              <span
+                className={`absolute h-px w-5 bg-fg transition-transform duration-500 ease-expo ${
+                  open ? '-rotate-45' : 'translate-y-[4px]'
+                }`}
+              />
+            </button>
+          </div>
+        </nav>
+      </motion.header>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="fixed inset-0 z-[70] flex flex-col bg-canvas md:hidden"
+            initial={{ clipPath: 'inset(0% 0% 100% 0%)' }}
+            animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
+            exit={{ clipPath: 'inset(0% 0% 100% 0%)' }}
+            transition={{ duration: 0.8, ease: EASE_IN_OUT }}
+          >
+            <div className="shell flex flex-1 flex-col justify-between pb-8 pt-[calc(var(--nav-h)+32px)]">
+              <ul className="space-y-1">
+                {NAV_LINKS.map((link, i) => (
+                  <li key={link.id} className="overflow-hidden">
+                    <motion.a
+                      href={`#${link.id}`}
+                      onClick={(e) => handleNav(e, link.id)}
+                      className="flex items-baseline gap-4 py-1 text-[clamp(2.6rem,12vw,4.5rem)] font-medium leading-[1.05] tracking-[-0.045em]"
+                      initial={{ y: '100%' }}
+                      animate={{ y: '0%' }}
+                      exit={{ y: '100%' }}
+                      transition={{ duration: 0.8, ease: EASE, delay: 0.15 + i * 0.06 }}
+                    >
+                      <span className="font-mono text-xs tracking-normal text-accent">{pad(i + 1)}</span>
+                      {link.name}
+                    </motion.a>
+                  </li>
+                ))}
+              </ul>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ delay: 0.5, duration: 0.6 }}
+                className="space-y-4"
+              >
+                <a href={`mailto:${personalInfo.email}`} className="block text-lg">
+                  {personalInfo.email}
+                </a>
+                <div className="flex gap-5">
+                  {Object.entries(personalInfo.social).map(([k, v]) => (
+                    <a key={k} href={v} target="_blank" rel="noopener noreferrer" className="eyebrow text-fg">
+                      {socialLabel(k)}
+                    </a>
+                  ))}
+                </div>
+              </motion.div>
             </div>
           </motion.div>
         )}
